@@ -36,6 +36,16 @@ p.basic-1 br { line-height: 1.80em; }
 
 _BLANK_LINE_RATIO = 2
 
+# 합본 epub 파일명에 쓸 수 없는 글자는 worker._safe_filename 과 같은 규칙으로
+# 모양이 같은 전각 문자로 바꾼다(이 모듈은 stdlib 만 쓰므로 표를 따로 둔다).
+_FULLWIDTH = str.maketrans({'\\': '＼', '/': '／', ':': '：', '*': '＊',
+                            '?': '？', '"': '＂', '<': '＜', '>': '＞',
+                            '|': '｜'})
+
+
+def _safe_name(s: str) -> str:
+    return (s or '').translate(_FULLWIDTH).strip().strip('.') or 'untitled'
+
 
 def _uid(title: str) -> str:
     return 'kaka-pe-dl-' + re.sub(r'[^a-z0-9]', '-', title.lower())
@@ -333,7 +343,7 @@ def build_epub(series_dir: str, series_title: str) -> str:
         chapters.append((i, ch_title))
         contents.append((ch_title, paras))
 
-    out_path = os.path.join(series_dir, series_title + '.epub')
+    out_path = os.path.join(series_dir, _safe_name(series_title) + '.epub')
     return _write_epub(out_path, series_title, author,
                        cover_path, has_cover, chapters, contents)
 
