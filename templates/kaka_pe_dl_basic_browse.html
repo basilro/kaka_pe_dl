@@ -30,9 +30,9 @@
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="금">금</button>
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="토">토</button>
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="일">일</button>
-        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="매일" style="display:none;">매일</button>
-        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="완결" style="display:none;">완결</button>
-        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="비정기" style="display:none;">비정기</button>
+        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="매일">매일</button>
+        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="완결">완결</button>
+        <button class="btn btn-sm btn-outline-info b-day b-day-novel" data-day="비정기">비정기</button>
       </div>
       <div class="col-md-4" style="margin-bottom:6px; text-align:right;">
         <input id="b_search" class="form-control form-control-sm d-inline-block" type="text"
@@ -42,16 +42,21 @@
         </label>
       </div>
     </div>
-    <div class="row b-genre-row" id="b_genre_filter" style="align-items:center; margin-top:2px; display:none;">
+    <div class="row" style="align-items:center;">
       <div class="col-md-12" style="margin-bottom:6px;">
-        <span style="color:#888; font-size:12px; margin-right:6px;">장르</span>
-        <button class="btn btn-sm btn-success b-genre" data-genre="all">전체</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="판타지">판타지</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="현판">현판</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="로맨스">로맨스</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="로판">로판</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="무협">무협</button>
-        <button class="btn btn-sm btn-outline-secondary b-genre" data-genre="BL">BL</button>
+        <span class="b-flabel">장르</span>
+        <span id="b_genre_btns"><button class="btn btn-sm btn-success b-genre" data-genre="all">전체</button></span>
+      </div>
+    </div>
+    <div class="row" style="align-items:center;">
+      <div class="col-md-12" style="margin-bottom:6px;">
+        <span class="b-flabel">구분</span>
+        <button class="btn btn-sm btn-success b-flag" data-flag="all">전체</button>
+        <button class="btn btn-sm btn-outline-secondary b-flag" data-flag="new">신작</button>
+        <button class="btn btn-sm btn-outline-secondary b-flag" data-flag="waitfree">기다무</button>
+        <button class="btn btn-sm btn-outline-secondary b-flag" data-flag="allfree">무료</button>
+        <button class="btn btn-sm btn-outline-secondary b-flag" data-flag="adult">19세</button>
+        <button class="btn btn-sm btn-outline-secondary b-flag" data-flag="selected">선택한 작품</button>
       </div>
     </div>
     <div class="row">
@@ -64,6 +69,36 @@
   </div>
 
   <div id="b_grid" class="row" style="margin:0;"></div>
+</div>
+
+<div class="modal fade" id="b_detail" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="b_d_title">작품 정보</h5>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="b-d-wrap">
+          <img id="b_d_img" class="b-d-img" referrerpolicy="no-referrer"
+               onerror="this.style.visibility='hidden'"/>
+          <div class="b-d-info">
+            <div id="b_d_meta"></div>
+            <div id="b_d_eps" class="b-d-eps"></div>
+            <div id="b_d_synopsis" class="b-d-synopsis"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="b_d_link" href="#" target="_blank" rel="noopener noreferrer"
+           class="btn btn-sm btn-outline-secondary mr-auto">카카오페이지에서 보기</a>
+        <label id="b_d_sel_wrap" style="margin:0 10px 0 0; font-weight:normal;">
+          <input type="checkbox" id="b_d_sel"/> 등록 대상으로 선택
+        </label>
+        <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">닫기</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -82,6 +117,17 @@
 .b-badges .badge { margin-right:2px; }
 .b-card .b-check { position:absolute; top:6px; left:6px; transform:scale(1.3); }
 .b-reg-tag { position:absolute; top:6px; right:6px; }
+.b-card .b-thumb, .b-card .b-name { cursor:pointer; }
+.b-d-wrap { display:flex; gap:14px; align-items:flex-start; }
+.b-d-img { width:180px; max-height:260px; object-fit:cover; border-radius:6px;
+           background:#eee; flex-shrink:0; }
+.b-d-info { flex:1; min-width:0; }
+.b-d-info .badge { margin-right:3px; }
+.b-d-eps { margin:8px 0; font-size:13px; }
+.b-d-synopsis { white-space:pre-line; font-size:13px; line-height:1.6;
+                border-top:1px solid #eee; padding-top:8px; }
+@media (max-width:576px){ .b-d-wrap { flex-direction:column; } .b-d-img { width:100%; } }
+.b-flabel { color:#888; font-size:12px; margin-right:6px; display:inline-block; min-width:28px; }
 </style>
 
 <script type="text/javascript">
@@ -90,43 +136,93 @@ var ALL = [];            // 전체 목록
 var REG = {};            // 등록된 seriesId set
 var REGNAME = {};        // 등록된 제목(정규화) set
 var curDay = 'all';
-var curGenre = 'all';    // 소설 서브장르 필터 (subCategory)
+var curGenre = 'all';    // 장르 필터 (subCategory)
+var curFlag = 'all';     // 구분 필터 (신작·기다무·무료·19세·선택한 작품)
 var curCat = 'webtoon';  // webtoon | novel
+var SEL = {};            // 체크한 seriesId — 다시 그려도(필터·검색·상세 보기·목록 갱신) 유지
+var DETAIL = {};         // 상세 정보 캐시 (seriesId → item)
+var curDetail = null;    // 상세 창에 떠 있는 seriesId
 
 function norm(s){ return (s || '').replace(/\s+/g, '').toLowerCase(); }
+function isReg(it){ return !!REG[it.seriesId] || !!REGNAME[norm(it.title)]; }
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtNum(n){
+  if (n == null) return '-';
+  if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '억';
+  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '만';
+  return String(n);
+}
+// 등록된 작품은 선택 대상에서 빼고, 목록에서 사라진 작품도 정리한다.
+function pruneSel(){
+  var alive = {};
+  ALL.forEach(function(it){ if (!isReg(it)) alive[it.seriesId] = true; });
+  Object.keys(SEL).forEach(function(k){ if (!alive[k]) delete SEL[k]; });
+}
 
 function dayBadges(days){
   return (days || []).map(function(d){
-    return '<span class="badge badge-light" style="border:1px solid #ddd;">' + d + '</span>';
+    return '<span class="badge badge-light" style="border:1px solid #ddd;">' + escHtml(d) + '</span>';
   }).join('');
 }
 
 function cardHtml(it){
-  var reg = !!REG[it.seriesId] || !!REGNAME[norm(it.title)];
-  var cls = 'b-card' + (reg ? ' b-registered' : '');
+  var reg = isReg(it);
+  var sel = !reg && !!SEL[it.seriesId];
+  var cls = 'b-card' + (reg ? ' b-registered' : '') + (sel ? ' b-selected' : '');
   var tags = '';
+  if (it['new'])   tags += '<span class="badge badge-success">신작</span>';
   if (it.waitfree) tags += '<span class="badge badge-warning">기다무</span>';
   if (it.allfree)  tags += '<span class="badge badge-success">무료</span>';
   if (!it.onIssue) tags += '<span class="badge badge-dark">완결</span>';
   if (it.adult)    tags += '<span class="badge badge-danger">19</span>';
-  if (it.subCategory) tags += '<span class="badge badge-light" style="border:1px solid #ddd;">' + it.subCategory + '</span>';
+  if (it.subCategory) tags += '<span class="badge badge-light" style="border:1px solid #ddd;">' + escHtml(it.subCategory) + '</span>';
   var regTag = reg ? '<span class="b-reg-tag badge badge-success">등록됨</span>' : '';
   return ''
     + '<div class="' + cls + '" data-id="' + it.seriesId + '">'
-    +   '<input type="checkbox" class="b-check" data-id="' + it.seriesId + '"' + (reg ? ' checked disabled' : '') + '/>'
+    +   '<input type="checkbox" class="b-check" data-id="' + it.seriesId + '"' + (reg ? ' checked disabled' : (sel ? ' checked' : '')) + '/>'
     +   regTag
-    +   '<img class="b-thumb" src="' + (it.thumbnailUrl || '') + '" referrerpolicy="no-referrer" '
+    +   '<img class="b-thumb" loading="lazy" src="' + (it.thumbnailUrl || '') + '" referrerpolicy="no-referrer" '
     +        'onerror="this.style.visibility=\'hidden\'"/>'
-    +   '<div class="b-name">' + (it.title || '-') + '</div>'
-    +   '<div class="b-author">' + (it.author || '') + '</div>'
+    +   '<div class="b-name" title="클릭하면 상세 정보">' + escHtml(it.title || '-') + '</div>'
+    +   '<div class="b-author">' + escHtml(it.author || '') + '</div>'
     +   '<div class="b-badges">' + dayBadges(it.days) + ' ' + tags + '</div>'
     + '</div>';
 }
 
+// 목록에 실제로 있는 장르만 버튼으로 만든다(작품 수 많은 순). 고른 장르는 유지.
+function buildGenres(){
+  var cnt = {};
+  ALL.forEach(function(it){ var g = it.subCategory || '기타'; cnt[g] = (cnt[g] || 0) + 1; });
+  var names = Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; });
+  if (curGenre !== 'all' && !cnt[curGenre]) curGenre = 'all';
+  var html = '<button class="btn btn-sm ' + (curGenre === 'all' ? 'btn-success' : 'btn-outline-secondary') + ' b-genre" data-genre="all">전체</button> ';
+  names.forEach(function(g){
+    html += '<button class="btn btn-sm ' + (curGenre === g ? 'btn-success' : 'btn-outline-secondary') + ' b-genre" data-genre="' + escHtml(g) + '">'
+         + escHtml(g) + ' <small>' + cnt[g] + '</small></button> ';
+  });
+  $('#b_genre_btns').html(html);
+}
+
+function flagOk(it){
+  switch (curFlag){
+    case 'new': return !!it['new'];
+    case 'waitfree': return !!it.waitfree;
+    case 'allfree': return !!it.allfree;
+    case 'adult': return !!it.adult;
+    case 'selected': return !!SEL[it.seriesId];
+  }
+  return true;
+}
+
 function visible(it){
-  if (curCat === 'novel' && curGenre !== 'all' && (it.subCategory || '') !== curGenre) return false;
   if (curDay !== 'all' && (it.days || []).indexOf(curDay) < 0) return false;
-  if ($('#b_hide_registered').is(':checked') && (REG[it.seriesId] || REGNAME[norm(it.title)])) return false;
+  if (curGenre !== 'all' && (it.subCategory || '기타') !== curGenre) return false;
+  if (!flagOk(it)) return false;
+  if ($('#b_hide_registered').is(':checked') && isReg(it)) return false;
   var q = ($('#b_search').val() || '').trim().toLowerCase();
   if (q){
     var hay = ((it.title || '') + ' ' + (it.author || '')).toLowerCase();
@@ -141,32 +237,38 @@ function render(){
   for (var i = 0; i < list.length; i++) html += cardHtml(list[i]);
   $('#b_grid').html(html || '<div style="padding:20px; color:#999;">표시할 작품이 없습니다.</div>');
   $('#b_total').text(ALL.length);
-  $('#b_reg_count').text(ALL.filter(function(it){ return REG[it.seriesId] || REGNAME[norm(it.title)]; }).length);
+  $('#b_reg_count').text(ALL.filter(isReg).length);
   updateSel();
 }
 
 function updateSel(){
-  var n = $('.b-check:checked:not(:disabled)').length;
+  // 선택 수는 화면에 보이는 것만이 아니라 SEL 전체(필터로 가려진 작품 포함)
+  var n = Object.keys(SEL).length;
   $('#b_sel_count').text(n);
   $('#b_add').prop('disabled', n === 0);
   $('.b-card').removeClass('b-selected');
-  $('.b-check:checked').each(function(){
+  $('.b-check:checked:not(:disabled)').each(function(){
     $(this).closest('.b-card').addClass('b-selected');
   });
+  if (curDetail != null) $('#b_d_sel').prop('checked', !!SEL[curDetail]);
   var boxes = $('.b-check:not(:disabled)');
   $('#b_check_all').prop('checked', boxes.length > 0 && boxes.filter(':checked').length === boxes.length);
 }
 
 function loadList(){
-  $('#b_status').text((curCat === 'novel' ? '소설 (요일+랭킹 통합)' : '웹툰') + ' 불러오는 중... (수집에 수십 초 걸릴 수 있음)');
+  var cat = curCat;
+  $('#b_status').text((cat === 'novel' ? '소설' : '웹툰') + ' (요일+랭킹 통합) 불러오는 중... (수집에 수십 초 걸릴 수 있음)');
   $('#b_reload').prop('disabled', true);
-  $.post('/' + package_name + '/ajax/basic/command', {command: 'browse_dayofweek', arg1: curCat}, function(data){
+  $.post('/' + package_name + '/ajax/basic/command', {command: 'browse_dayofweek', arg1: cat}, function(data){
+    if (cat !== curCat) return;  // 불러오는 사이 분류를 바꿨으면 버린다
     if (data && data.ret === 'success'){
       ALL = data.items || [];
       REG = {}; REGNAME = {};
       (data.registered || []).forEach(function(t){ REG[t] = true; });
       (data.registered_names || []).forEach(function(t){ REGNAME[t] = true; });
+      pruneSel();
       $('#b_status').text('갱신됨 (' + ALL.length + '편)');
+      buildGenres();
       render();
     } else {
       $('#b_status').text((data && data.msg) || '실패');
@@ -182,27 +284,29 @@ function loadList(){
 
 $(document).ready(function(){ loadList(); });
 
+function resetBtns(sel, attr){
+  $(sel).removeClass('btn-success').addClass('btn-outline-secondary');
+  $(sel + '[data-' + attr + '="all"]').removeClass('btn-outline-secondary').addClass('btn-success');
+}
+
 $('body').on('click', '.b-cat', function(){
-  curCat = $(this).data('cat');
+  var cat = $(this).data('cat');
+  if (cat === curCat) return;
+  if (Object.keys(SEL).length && !confirm('분류를 바꾸면 지금 선택한 ' + Object.keys(SEL).length + '편의 선택이 풀립니다. 바꿀까요?')) return;
+  curCat = cat;
   $('.b-cat').removeClass('btn-primary').addClass('btn-outline-primary');
   $(this).removeClass('btn-outline-primary').addClass('btn-primary');
-  // 소설 전용 필터(매일/완결/비정기) 토글 + 요일/장르 선택 초기화
-  $('.b-day-novel').toggle(curCat === 'novel');
-  $('#b_genre_filter').toggle(curCat === 'novel');
-  curDay = 'all';
-  $('.b-day').removeClass('btn-success').addClass('btn-outline-secondary');
-  $('.b-day[data-day="all"]').removeClass('btn-outline-secondary').addClass('btn-success');
-  curGenre = 'all';
-  $('.b-genre').removeClass('btn-success').addClass('btn-outline-secondary');
-  $('.b-genre[data-genre="all"]').removeClass('btn-outline-secondary').addClass('btn-success');
-  ALL = []; REG = {}; REGNAME = {}; render();
+  curDay = 'all'; curGenre = 'all'; curFlag = 'all';
+  resetBtns('.b-day', 'day'); resetBtns('.b-flag', 'flag');
+  ALL = []; REG = {}; REGNAME = {}; SEL = {}; DETAIL = {};
+  buildGenres(); render();
   loadList();
 });
 
 $('body').on('click', '#b_reload', function(e){ e.preventDefault(); loadList(); });
 
 $('body').on('click', '.b-day', function(){
-  curDay = $(this).data('day');
+  curDay = String($(this).data('day'));
   $('.b-day').removeClass('btn-success').addClass('btn-outline-secondary');
   $(this).removeClass('btn-outline-secondary').addClass('btn-success');
   render();
@@ -215,23 +319,123 @@ $('body').on('click', '.b-genre', function(){
   render();
 });
 
+$('body').on('click', '.b-flag', function(){
+  curFlag = String($(this).data('flag'));
+  $('.b-flag').removeClass('btn-success').addClass('btn-outline-secondary');
+  $(this).removeClass('btn-outline-secondary').addClass('btn-success');
+  render();
+});
+
 $('body').on('input', '#b_search', function(){ render(); });
 $('body').on('change', '#b_hide_registered', function(){ render(); });
-$('body').on('change', '.b-check', function(){ updateSel(); });
-
-$('body').on('change', '#b_check_all', function(){
-  $('.b-check:not(:disabled)').prop('checked', this.checked);
+$('body').on('change', '.b-check', function(){
+  var id = $(this).data('id');
+  if (this.checked) SEL[id] = true; else delete SEL[id];
+  $(this).closest('.b-card').toggleClass('b-selected', this.checked);
   updateSel();
 });
+
+$('body').on('change', '#b_check_all', function(){
+  var on = this.checked;
+  $('.b-check:not(:disabled)').each(function(){
+    var id = $(this).data('id');
+    $(this).prop('checked', on);
+    if (on) SEL[id] = true; else delete SEL[id];
+  });
+  render();
+});
+
+// 카드(체크박스 제외)를 누르면 상세 정보 — 그리드를 다시 그리지 않으므로 체크가 그대로 남는다.
+$('body').on('click', '.b-card', function(e){
+  if ($(e.target).is('.b-check')) return;
+  openDetail($(this).data('id'));
+});
+
+$('body').on('change', '#b_d_sel', function(){
+  if (curDetail == null) return;
+  if (this.checked) SEL[curDetail] = true; else delete SEL[curDetail];
+  var $box = $('.b-check[data-id="' + curDetail + '"]');
+  $box.prop('checked', this.checked);
+  $box.closest('.b-card').toggleClass('b-selected', this.checked);
+  updateSel();
+});
+
+$('#b_detail').on('hidden.bs.modal', function(){ curDetail = null; });
+
+function openDetail(id){
+  var it = ALL.filter(function(x){ return String(x.seriesId) === String(id); })[0];
+  if (!it) return;
+  curDetail = it.seriesId;
+  var reg = isReg(it);
+  $('#b_d_title').text(it.title || '작품 정보');
+  $('#b_d_img').css('visibility', 'visible').attr('src', it.thumbnailUrl || '');
+  $('#b_d_sel_wrap').toggle(!reg);
+  $('#b_d_sel').prop('checked', !!SEL[it.seriesId]);
+  $('#b_d_link').attr('href', 'https://page.kakao.com/content/' + it.seriesId);
+  $('#b_d_meta').html('<div style="color:#666;">' + escHtml(it.author || '') + '</div>'
+      + '<div style="margin-top:4px;">' + dayBadges(it.days)
+      + (reg ? ' <span class="badge badge-success">등록됨</span>' : '') + '</div>');
+  $('#b_d_eps').html('<span style="color:#999;">불러오는 중...</span>');
+  $('#b_d_synopsis').text('');
+  $('#b_detail').modal('show');
+  if (DETAIL[it.seriesId]){ fillDetail(it, DETAIL[it.seriesId]); return; }
+  $.post('/' + package_name + '/ajax/basic/command',
+         {command: 'browse_detail', arg1: it.seriesId}, function(data){
+    if (data && data.ret === 'success' && data.item){
+      DETAIL[it.seriesId] = data.item;
+      if (String(curDetail) === String(it.seriesId)) fillDetail(it, data.item);
+    } else if (String(curDetail) === String(it.seriesId)){
+      $('#b_d_eps').html('<span style="color:#c00;">' + escHtml((data && data.msg) || '상세 정보 조회 실패') + '</span>');
+    }
+  }).fail(function(xhr){
+    if (String(curDetail) === String(it.seriesId))
+      $('#b_d_eps').html('<span style="color:#c00;">서버 호출 실패: ' + xhr.status + '</span>');
+  });
+}
+
+function fillDetail(it, d){
+  var stCls = d.status === '완결' ? 'badge-dark' : 'badge-primary';
+  var reg = isReg(it);
+  var free = [];
+  if (d.allfree) free.push('전편 무료');
+  else {
+    if (d.waitfree) free.push((d.waitfreeHours ? d.waitfreeHours + '시간 ' : '') + '기다리면 무료');
+    if (d.freeCount) free.push('무료 ' + d.freeCount + '화');
+  }
+  $('#b_d_meta').html(
+      '<div style="color:#666;">' + escHtml((d.authors || []).join(' · ') || it.author || '') + '</div>'
+    + '<div style="margin-top:4px;">'
+    +   '<span class="badge ' + stCls + '">' + escHtml(d.status || '') + '</span>'
+    +   (d.genre ? '<span class="badge badge-light" style="border:1px solid #ddd;">' + escHtml(d.genre) + '</span>' : '')
+    +   (d.adult ? '<span class="badge badge-danger">19</span>' : '')
+    +   (it['new'] ? '<span class="badge badge-success">신작</span>' : '')
+    +   ' ' + dayBadges(it.days)
+    +   (reg ? ' <span class="badge badge-success">등록됨</span>' : '')
+    + '</div>'
+    + '<div style="margin-top:6px; font-size:12px; color:#777;">조회 ' + fmtNum(it.viewCount)
+    +   (d.firstDate ? ' · 연재 시작 ' + escHtml(d.firstDate) : '')
+    +   (free.length ? ' · ' + escHtml(free.join(', ')) : '') + '</div>');
+  var eps = '';
+  if (d.totalEpisodes != null){
+    eps = '<b>총 ' + d.totalEpisodes + '화</b>';
+    if (d.latestDate) eps += ' · 최근 회차 ' + escHtml(d.latestDate);
+  } else {
+    eps = '<span style="color:#999;">회차 정보를 가져오지 못했습니다.</span>';
+  }
+  $('#b_d_eps').html(eps);
+  $('#b_d_synopsis').text(d.synopsis || '줄거리 정보가 없습니다.');
+  if (d.image && !it.thumbnailUrl) $('#b_d_img').attr('src', d.image);
+  if (d.web) $('#b_d_link').attr('href', d.web);
+}
 
 $('body').on('click', '#b_add', function(e){
   e.preventDefault();
   var ids = [], titles = [];
-  $('.b-check:checked:not(:disabled)').each(function(){
-    var id = $(this).data('id');
-    ids.push(id);
-    var it = ALL.filter(function(x){ return String(x.seriesId) === String(id); })[0];
-    titles.push(it ? (it.title || '') : '');
+  ALL.forEach(function(it){
+    if (SEL[it.seriesId] && !isReg(it)){
+      ids.push(it.seriesId);
+      titles.push(it.title || '');
+    }
   });
   if (ids.length === 0){ $.notify('등록할 작품을 선택하세요', {className: 'warn'}); return; }
   if (!confirm(ids.length + '편을 ' + (curCat === 'novel' ? '소설' : '웹툰') + ' 다운로드 목록에 등록할까요?')) return;
@@ -243,6 +447,7 @@ $('body').on('click', '#b_add', function(e){
       REG = {}; REGNAME = {};
       (data.registered || []).forEach(function(t){ REG[t] = true; });
       (data.registered_names || []).forEach(function(t){ REGNAME[t] = true; });
+      pruneSel();
       render();
     } else {
       $.notify((data && data.msg) || '등록 실패', {className: 'error'});
