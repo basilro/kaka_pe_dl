@@ -6,11 +6,12 @@
   <div class="container-fluid" style="border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:12px;">
     <p style="margin-bottom:6px; color:#555;">
       ff 서버에 남은 카카오웹툰 플러그인(kaka_toon_dl) DB 에서 자동 다운로드 목록과 받은 회차 기록을 읽어 이 플러그인으로 옮깁니다.
-      카카오웹툰 DB 는 읽기만 하고 바꾸지 않습니다. 파일은 옮기지 않으며, 옮긴 회차 기록은 카카오웹툰 폴더를 그대로 가리킵니다.
+      카카오웹툰 DB 는 읽기만 하고 바꾸지 않습니다. "파일도 옮기기"를 켜거나 아래 "파일 옮기기"를 쓰면, 받은 회차 파일을
+      카카오웹툰 폴더에서 카카오페이지 폴더(<code>{다운로드경로}/webtoon/{작품}/</code>)로 옮기고 이름도 카카오페이지 규칙으로 맞춥니다.
     </p>
     <ol style="margin-bottom:8px; color:#555; padding-left:18px;">
       <li>카카오웹툰 DB 를 불러와 작품 목록을 확인하세요.</li>
-      <li>"카카오페이지에서 찾기"를 누르면 작품마다 웹툰으로 검색해 series_id 를 채웁니다. 못 찾은 작품은 series_id 칸에 직접 적으면 됩니다.</li>
+      <li>"카카오페이지에서 찾기"를 누르면 작품마다 웹툰으로 검색해 series_id 를 채웁니다. 제목이 조금 다른 작품은 "후보"에서 고르고, 검색 결과가 없는 작품은 series_id 칸에 직접 적으면 됩니다.</li>
       <li>이관할 작품을 고르고 "선택 작품 이관"을 누르세요. 자동 다운로드가 도는 중에는 시작되지 않습니다.</li>
     </ol>
     <div class="form-inline" style="gap:6px;">
@@ -34,7 +35,8 @@
 
   <div class="form-inline" style="margin-bottom:6px;">
     <label style="margin-right:12px;"><input type="checkbox" id="chk_history" checked>&nbsp;받은 회차 기록도 옮기기 (다시 받지 않음)</label>
-    <label style="margin-right:12px;"><input type="checkbox" id="chk_only_found" checked>&nbsp;찾은 작품만 보기</label>
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_move">&nbsp;파일도 옮기기 (카카오페이지 폴더로)</label>
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_only_found">&nbsp;찾은 작품만 보기</label>
     <button id="btn_sel_all" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">목록 작품 전체 선택</button>
     <button id="btn_sel_none" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">선택 해제</button>
     <button id="btn_apply" class="btn btn-sm btn-primary" disabled>선택 작품 이관 (<span id="sel_count">0</span>)</button>
@@ -54,6 +56,23 @@
     </thead>
     <tbody id="rows"></tbody>
   </table>
+
+  <h4 style="margin-top:18px;">파일 옮기기</h4>
+  <div class="container-fluid" style="border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:12px;">
+    <p style="margin-bottom:6px; color:#555;">
+      이관한 회차 기록을 기준으로 카카오웹툰 폴더의 회차 폴더·zip 을 카카오페이지 폴더로 옮기고, 다운로드 이력의 경로를 새 위치로 고칩니다.
+      작품 폴더에는 info.xml, cover.jpg 를 새로 만듭니다. 같은 이름의 회차가 이미 있으면 덮어쓰지 않고 건너뜁니다.
+      다 옮긴 뒤 원래 작품 폴더에 메타 파일만 남으면 지우고, 맞추지 못한 회차 파일이 남아 있으면 폴더째 그대로 둡니다.
+      먼저 "옮길 파일 확인"으로 개수를 보세요. 자동 다운로드가 도는 중에는 옮기기가 시작되지 않습니다.
+    </p>
+    <button id="btn_move_plan" class="btn btn-sm btn-outline-primary">옮길 파일 확인</button>
+    <button id="btn_move_run" class="btn btn-sm btn-warning" style="margin-left:6px;">파일 옮기기</button>
+    <table class="table table-sm" style="font-size:0.85em; margin-top:8px;">
+      <thead><tr><th>작품</th><th style="width:70px;">옮길</th><th style="width:70px;">이미 옮김</th>
+        <th style="width:70px;">파일 없음</th><th style="width:80px;">같은 이름</th><th style="width:80px;">남은 파일</th><th>새 위치</th></tr></thead>
+      <tbody id="move_rows"><tr><td colspan="7" style="color:#999;">확인한 내용이 없습니다</td></tr></tbody>
+    </table>
+  </div>
 </div>
 
 <script type="text/javascript">
@@ -81,6 +100,8 @@ function matchLabel(r){
   if(r.registered) return '<span class="text-success">등록됨</span>';
   switch(r.match){
     case 'found': return '<span class="text-primary">찾음</span>';
+    case 'not_exact': return '<span class="text-warning" title="제목이 정확히 같은 웹툰이 없어 후보만 찾았습니다">후보 있음</span>';
+    case 'no_result': return '<span class="text-danger" title="웹툰 검색 결과가 하나도 없습니다. 카카오페이지에 없는 작품이거나, 성인 인증이 안 된 쿠키라 19세 작품이 빠졌을 수 있습니다">검색 결과 없음</span>';
     case 'not_found': return '<span class="text-warning">못 찾음</span>';
     case 'no_title': return '<span class="text-warning">제목 없음</span>';
     case 'error': return '<span class="text-danger">검색 오류</span>';
@@ -106,12 +127,38 @@ function render(){
       '<td><input type="text" class="form-control form-control-sm sid" data-key="' + esc(r.key) +
         '" value="' + esc(sid) + '" placeholder="숫자 ID"></td>' +
       '<td>' + (r.series_id ? '<a href="https://page.kakao.com/content/' + esc(r.series_id) +
-        '" target="_blank">' + esc(r.pe_title || r.series_id) + '</a>' : '') + '</td>' +
+        '" target="_blank">' + esc(r.pe_title || r.series_id) + '</a>' : '') +
+        candSelect(r) + '</td>' +
       '<td>' + matchLabel(r) + '</td>' +
       '</tr>';
   });
   $('#rows').html(html || '<tr><td colspan="7" style="color:#999;">불러온 작품이 없습니다</td></tr>');
   updateCount();
+}
+
+function candSelect(r){
+  var c = r.candidates || [];
+  if(!c.length) return '';
+  var h = '<select class="form-control form-control-sm cand" data-key="' + esc(r.key) + '" style="margin-top:2px;">' +
+          '<option value="">후보 ' + c.length + '개에서 고르기</option>';
+  c.forEach(function(x){
+    h += '<option value="' + esc(x.series_id) + '"' + (String(x.series_id) === String(r.series_id || '') ? ' selected' : '') + '>' +
+         esc(x.title) + (x.on_issue === 'N' ? ' (완결)' : '') + (x.adult ? ' (19)' : '') + ' #' + esc(x.series_id) + '</option>';
+  });
+  return h + '</select>';
+}
+
+function renderMove(plan){
+  if(!plan){ return; }
+  var h = '';
+  plan.forEach(function(p){
+    var c = p.counts || {};
+    h += '<tr><td>' + esc(p.title) + '<br><small style="color:#999;">' + esc((p.src_dirs || []).join(', ')) + '</small></td>' +
+         '<td>' + (c.move || 0) + '</td><td>' + (c.already || 0) + '</td><td>' + (c.missing || 0) + '</td>' +
+         '<td>' + (c.conflict || 0) + '</td><td>' + (p.left_files || 0) + '</td>' +
+         '<td><small>' + esc(p.dst_dir) + '</small></td></tr>';
+  });
+  $('#move_rows').html(h || '<tr><td colspan="7" style="color:#999;">옮길 이관 기록이 없습니다</td></tr>');
 }
 
 function updateCount(){
@@ -142,12 +189,14 @@ function applyState(s){
     });
     render();
   }
+  if(state.move_plan) renderMove(state.move_plan);
+  $('#btn_move_plan, #btn_move_run').prop('disabled', isRunning());
   $('#btn_scan').prop('disabled', isRunning());
   $('#btn_match').prop('disabled', isRunning() || !rows.length);
   updateCount();
   if(!isRunning() && polling){
     clearInterval(polling); polling = null;
-    if(lastPhase === 'apply' && state.status === 'done') $.notify(state.message, {className: 'success'});
+    if((lastPhase === 'apply' || lastPhase === 'move') && state.status === 'done') $.notify(state.message, {className: 'success'});
   }
 }
 
@@ -181,15 +230,40 @@ $(document).ready(function(){
     });
     if(!sel.length){ $.notify('series_id 가 있는 작품을 고르세요', {className: 'warn'}); return; }
     var hist = $('#chk_history').is(':checked');
+    var mv = hist && $('#chk_move').is(':checked');
     if(!confirm(sel.length + '편을 자동 다운로드 목록(웹툰)에 추가합니다.' +
                 (hist ? '\n카카오웹툰에서 받은 회차는 받은 것으로 기록합니다.' : '') +
+                (mv ? '\n받은 회차 파일을 카카오페이지 폴더로 옮깁니다.' : '') +
                 '\n진행할까요?')) return;
-    cmd('migrate_apply', {arg1: JSON.stringify(sel), arg2: hist ? '1' : '0'}, function(res){
+    cmd('migrate_apply', {arg1: JSON.stringify(sel), arg2: hist ? '1' : '0', arg3: mv ? '1' : '0'}, function(res){
       $.notify(res.msg || '', {className: res.ret === 'success' ? 'success' : 'warn'});
       if(res.ret === 'success'){ state.status = 'running'; startPolling('apply'); }
     });
   });
   $('#chk_only_found').on('change', render);
+  $('#rows').on('change', '.cand', function(){
+    var key = $(this).data('key'), v = $(this).val();
+    var r = rows.find(function(x){ return x.key === key; });
+    if(!r || !v) return;
+    var c = (r.candidates || []).find(function(x){ return String(x.series_id) === v; });
+    r.series_id = parseInt(v, 10); r.pe_title = c ? c.title : '';
+    $('#rows .sid[data-key="' + key + '"]').val(v);
+    $('#rows .row-chk[data-key="' + key + '"]').prop('checked', true);
+    updateCount();
+  });
+  $('#btn_move_plan').on('click', function(){
+    cmd('migrate_move', {arg1: 'plan'}, function(res){
+      $.notify(res.msg || '', {className: res.ret === 'success' ? 'info' : 'warn'});
+      if(res.ret === 'success'){ state.status = 'running'; startPolling('move_plan'); }
+    });
+  });
+  $('#btn_move_run').on('click', function(){
+    if(!confirm('이관한 회차 파일을 카카오페이지 폴더로 옮깁니다.\n같은 이름이 이미 있는 회차는 건너뜁니다.\n진행할까요?')) return;
+    cmd('migrate_move', {arg1: 'run'}, function(res){
+      $.notify(res.msg || '', {className: res.ret === 'success' ? 'success' : 'warn'});
+      if(res.ret === 'success'){ state.status = 'running'; startPolling('move'); }
+    });
+  });
   $('#chk_all').on('change', function(){
     $('#rows .row-chk').prop('checked', $(this).is(':checked')); updateCount();
   });
