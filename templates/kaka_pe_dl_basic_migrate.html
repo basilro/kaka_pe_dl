@@ -37,6 +37,8 @@
     <label style="margin-right:12px;"><input type="checkbox" id="chk_history" checked>&nbsp;받은 회차 기록도 옮기기 (다시 받지 않음)</label>
     <label style="margin-right:12px;"><input type="checkbox" id="chk_move">&nbsp;파일도 옮기기 (카카오페이지 폴더로)</label>
     <label style="margin-right:12px;"><input type="checkbox" id="chk_only_found">&nbsp;찾은 작품만 보기</label>
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_hide_migrated" checked>&nbsp;이관한 작품 숨기기</label>
+    <label style="margin-right:12px;" title="카카오웹툰 자동 다운로드 목록에서 빠졌지만(완결 등) 받은 기록이 남은 작품. 이관하면 기록과 파일만 옮기고 자동 다운로드 목록에는 넣지 않습니다"><input type="checkbox" id="chk_show_hist">&nbsp;목록에서 빠진 작품도 보기</label>
     <button id="btn_sel_all" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">목록 작품 전체 선택</button>
     <button id="btn_sel_none" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">선택 해제</button>
     <button id="btn_apply" class="btn btn-sm btn-primary" disabled>선택 작품 이관 (<span id="sel_count">0</span>)</button>
@@ -99,6 +101,7 @@ function matchLabel(r){
   }
   if(r.registered) return '<span class="text-success">등록됨</span>';
   switch(r.match){
+    case 'migrated': return '<span class="text-success" title="' + esc(r.migrated_at || '') + ' 에 이관함">이관함</span>';
     case 'found': return '<span class="text-primary">찾음</span>';
     case 'not_exact': return '<span class="text-warning" title="제목이 정확히 같은 웹툰이 없어 후보만 찾았습니다">후보 있음</span>';
     case 'no_result': return '<span class="text-danger" title="웹툰 검색 결과가 하나도 없습니다. 카카오페이지에 없는 작품이거나, 성인 인증이 안 된 쿠키라 19세 작품이 빠졌을 수 있습니다">검색 결과 없음</span>';
@@ -111,18 +114,22 @@ function matchLabel(r){
 
 function render(){
   var onlyFound = $('#chk_only_found').is(':checked') && rows.some(function(r){ return r.match; });
+  var hideMig = $('#chk_hide_migrated').is(':checked');
+  var showHist = $('#chk_show_hist').is(':checked');
   var checked = {};
   $('#rows .row-chk:checked').each(function(){ checked[$(this).data('key')] = true; });
   var html = '';
   rows.forEach(function(r){
     if(onlyFound && !r.series_id) return;
+    if(hideMig && r.match === 'migrated') return;
+    if(!showHist && !r.in_watchlist) return;
     var sid = r.series_id || '';
     html += '<tr>' +
       '<td><input type="checkbox" class="row-chk" data-key="' + esc(r.key) + '"' +
         (checked[r.key] ? ' checked' : '') + '></td>' +
       '<td>' + esc(r.title || r.raw) +
         (r.toon_dir ? '<br><small style="color:#999;">' + esc(r.toon_dir) + '</small>' : '') + '</td>' +
-      '<td>' + (r.in_watchlist ? '목록' : '<span style="color:#999;">기록만</span>') + '</td>' +
+      '<td>' + (r.in_watchlist ? '목록' : '<span style="color:#999;" title="카카오웹툰 목록에서 빠진 작품. 기록과 파일만 옮기고 자동 다운로드 목록에는 넣지 않습니다">기록만</span>') + '</td>' +
       '<td>' + (r.completed || 0) + (r.last_no ? ' <small style="color:#999;">(~' + r.last_no + '화)</small>' : '') + '</td>' +
       '<td><input type="text" class="form-control form-control-sm sid" data-key="' + esc(r.key) +
         '" value="' + esc(sid) + '" placeholder="숫자 ID"></td>' +
@@ -231,7 +238,9 @@ $(document).ready(function(){
     if(!sel.length){ $.notify('series_id 가 있는 작품을 고르세요', {className: 'warn'}); return; }
     var hist = $('#chk_history').is(':checked');
     var mv = hist && $('#chk_move').is(':checked');
-    if(!confirm(sel.length + '편을 자동 다운로드 목록(웹툰)에 추가합니다.' +
+    var nHist = sel.filter(function(x){ var r = rows.find(function(y){ return y.key === x.key; }); return r && !r.in_watchlist; }).length;
+    if(!confirm((sel.length - nHist) + '편을 자동 다운로드 목록(웹툰)에 추가합니다.' +
+                (nHist ? '\n목록에서 빠진 작품 ' + nHist + '편은 목록에 넣지 않고 기록만 옮깁니다.' : '') +
                 (hist ? '\n카카오웹툰에서 받은 회차는 받은 것으로 기록합니다.' : '') +
                 (mv ? '\n받은 회차 파일을 카카오페이지 폴더로 옮깁니다.' : '') +
                 '\n진행할까요?')) return;
@@ -240,7 +249,7 @@ $(document).ready(function(){
       if(res.ret === 'success'){ state.status = 'running'; startPolling('apply'); }
     });
   });
-  $('#chk_only_found').on('change', render);
+  $('#chk_only_found, #chk_hide_migrated, #chk_show_hist').on('change', render);
   $('#rows').on('change', '.cand', function(){
     var key = $(this).data('key'), v = $(this).val();
     var r = rows.find(function(x){ return x.key === key; });
