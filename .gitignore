@@ -53,3 +53,4 @@ mod_basic.py
 # 쿠키 원문 (개인정보 — 절대 커밋 금지)
 cookie.txt
 har/
+migrate.py

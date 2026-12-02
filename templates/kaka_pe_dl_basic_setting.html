@@ -120,6 +120,10 @@
             value=arg['epub_per_txt'],
             desc='Off(기본): 시리즈 전체를 하나의 합본 epub 으로 만듦. On: .txt 회차마다 개별 epub 하나씩 생성. 자동 다운로드와 "epub 만들기" 버튼 모두 이 설정을 따름.') }}
 
+        {{ macros.setting_checkbox('run_in_os_thread', '자동 다운로드를 별도 스레드에서 실행 (실험)',
+            value=arg['run_in_os_thread'],
+            desc='On: 자동 다운로드 전체를 ff 웹서버와 다른 OS 스레드에서 돌려 다운로드 중 화면 멈춤을 더 줄임. ff 의 gevent 버전에 따라 로그·락 동작이 달라질 수 있으니 켠 뒤 한 번 지켜보고, 이상하면 끄세요. Off(기본): 지금처럼 웹서버와 같은 이벤트루프에서 돌고, 네트워크·압축 같은 오래 걸리는 호출만 스레드로 넘김.') }}
+
         <hr style="margin:18px 0;"/>
         <h5 style="margin-bottom:8px;">프록시 (선택)</h5>
 
