@@ -75,6 +75,21 @@
       <tbody id="move_rows"><tr><td colspan="7" style="color:#999;">확인한 내용이 없습니다</td></tr></tbody>
     </table>
   </div>
+
+  <h4 style="margin-top:18px;">이관 마무리</h4>
+  <div class="container-fluid" style="border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:12px;">
+    <p style="margin-bottom:6px; color:#555;">
+      이관과 파일 옮기기를 다 마친 뒤 한 번 씁니다. 다운로드 이력에 붙은 "카카오웹툰 이관" 표시와 이관 기억을 지우고
+      (받은 회차라는 기록은 그대로 남습니다), 카카오웹툰 폴더에서 비었거나 info.xml·cover.jpg 만 남은 작품 폴더를 지웁니다.
+      회차 파일이 남은 폴더는 지우지 않습니다. 마친 뒤 ff 를 다시 시작하면 이 메뉴가 사라집니다
+      (다시 보려면 <code>data/db/kaka_pe_dl.migrate_done</code> 을 지우고 다시 시작).
+      마무리한 뒤에는 "파일 옮기기"로 남은 회차를 옮길 수 없으니, 옮길 회차가 남았는지 먼저 확인하세요.
+    </p>
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_rename_db">&nbsp;카카오웹툰 DB(kaka_toon_dl.db)를 .bak 으로 이름 바꾸기 (카카오웹툰 플러그인을 먼저 끄세요)</label><br>
+    <button id="btn_finish_plan" class="btn btn-sm btn-outline-primary" style="margin-top:6px;">정리할 것 확인</button>
+    <button id="btn_finish_run" class="btn btn-sm btn-danger" style="margin-top:6px; margin-left:6px;">이관 마무리</button>
+    <div id="finish_info" style="margin-top:8px; font-size:0.9em; color:#555;"></div>
+  </div>
 </div>
 
 <script type="text/javascript">
@@ -250,6 +265,43 @@ $(document).ready(function(){
     });
   });
   $('#chk_only_found, #chk_hide_migrated, #chk_show_hist').on('change', render);
+  function renderFinish(p){
+    var h = '<div>이관 표시가 붙은 회차 기록 ' + p.marked + '건, 이관 기억 ' + p.map_count + '편</div>' +
+            '<div>카카오웹툰 폴더 <code>' + esc(p.toon_root || '(모름)') + '</code>: 지울 빈 작품 폴더 ' + p.empty_dirs + '개, ' +
+            '파일이 남아 그대로 둘 폴더 ' + p.left_dirs + '개(파일 ' + p.left_files + '개)</div>';
+    if(p.left_sample && p.left_sample.length){
+      h += '<div style="color:#999;">남는 폴더: ' + p.left_sample.map(function(x){ return esc(x.dir) + '(' + x.files + ')'; }).join(', ') + '</div>';
+    }
+    if(p.not_moved){
+      h += '<div class="text-danger">아직 옮기지 않은 회차 ' + p.not_moved + '개: ' + esc((p.not_moved_titles || []).join(', ')) + '</div>';
+    }
+    h += '<div>카카오웹툰 DB: ' + (p.db_exists ? esc(p.db_path) : '없음') + '</div>';
+    if(p.done) h += '<div class="text-success">이미 마무리했습니다. ff 를 다시 시작하면 메뉴가 사라집니다.</div>';
+    $('#finish_info').html(h);
+  }
+  $('#btn_finish_plan').on('click', function(){
+    cmd('migrate_finish_plan', {arg1: $.trim($('#toon_db').val() || '')}, function(res){
+      if(res.ret === 'success') renderFinish(res); else $.notify(res.msg || '확인 실패', {className: 'warn'});
+    });
+  });
+  $('#btn_finish_run').on('click', function(){
+    var ren = $('#chk_rename_db').is(':checked') ? '1' : '0';
+    var dbp = $.trim($('#toon_db').val() || '');
+    if(!confirm('이관 표시와 이관 기억을 지우고 카카오웹툰 빈 폴더를 정리합니다.' +
+                (ren === '1' ? '\n카카오웹툰 DB 이름을 .bak 으로 바꿉니다.' : '') + '\n진행할까요?')) return;
+    var go = function(force){
+      cmd('migrate_finish', {arg1: ren, arg2: force, arg3: dbp}, function(res){
+        if(res.ret === 'confirm'){
+          renderFinish(res.plan);
+          if(confirm(res.msg + '.\n마무리하면 이 회차는 "파일 옮기기"로 옮길 수 없습니다. 그래도 진행할까요?')) go('1');
+          return;
+        }
+        $.notify(res.msg || '', {className: res.ret === 'success' ? 'success' : 'warn'});
+        if(res.ret === 'success') $('#btn_finish_plan').click();
+      });
+    };
+    go('0');
+  });
   $('#rows').on('change', '.cand', function(){
     var key = $(this).data('key'), v = $(this).val();
     var r = rows.find(function(x){ return x.key === key; });
