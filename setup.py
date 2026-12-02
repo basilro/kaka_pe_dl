@@ -23,6 +23,17 @@ setting = {
 
 from plugin import *
 
+# 카카오웹툰 이관을 마무리했으면(migrate.finish_run 이 남긴 표시 파일) 이관 메뉴를 숨긴다.
+# 다시 보이게 하려면 data/db/kaka_pe_dl.migrate_done 을 지우고 ff 를 다시 시작한다.
+try:
+    import os as _o
+    if _o.path.exists(_o.path.join(F.config['path_data'], 'db',
+                                   f'{__package__}.migrate_done')):
+        setting['menu']['list'] = [m for m in setting['menu']['list']
+                                   if m.get('uri') != 'basic/migrate']
+except Exception:
+    pass
+
 P = create_plugin_instance(setting)
 
 import os as _os
