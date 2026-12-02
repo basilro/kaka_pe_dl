@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div>
+  <h4 style="margin-top:10px;">카카오웹툰 → 카카오페이지 이관</h4>
+  <div class="container-fluid" style="border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:12px;">
+    <p style="margin-bottom:6px; color:#555;">
+      ff 서버에 남은 카카오웹툰 플러그인(kaka_toon_dl) DB 에서 자동 다운로드 목록과 받은 회차 기록을 읽어 이 플러그인으로 옮깁니다.
+      카카오웹툰 DB 는 읽기만 하고 바꾸지 않습니다. 파일은 옮기지 않으며, 옮긴 회차 기록은 카카오웹툰 폴더를 그대로 가리킵니다.
+    </p>
+    <ol style="margin-bottom:8px; color:#555; padding-left:18px;">
+      <li>카카오웹툰 DB 를 불러와 작품 목록을 확인하세요.</li>
+      <li>"카카오페이지에서 찾기"를 누르면 작품마다 웹툰으로 검색해 series_id 를 채웁니다. 못 찾은 작품은 series_id 칸에 직접 적으면 됩니다.</li>
+      <li>이관할 작품을 고르고 "선택 작품 이관"을 누르세요. 자동 다운로드가 도는 중에는 시작되지 않습니다.</li>
+    </ol>
+    <div class="form-inline" style="gap:6px;">
+      <label for="toon_db" style="margin-right:6px;"><strong>카카오웹툰 DB</strong></label>
+      <input id="toon_db" class="form-control form-control-sm" style="width:460px;" type="text"
+             value="{{ arg['toon_db_path'] }}">
+      <button id="btn_scan" class="btn btn-sm btn-outline-primary" style="margin-left:6px;">불러오기</button>
+      <button id="btn_match" class="btn btn-sm btn-outline-success" style="margin-left:6px;" disabled>카카오페이지에서 찾기</button>
+    </div>
+  </div>
+
+  <div class="container-fluid" style="border:1px solid #ddd; border-radius:4px; padding:10px; margin-bottom:12px;">
+    <div class="row" style="padding:2px 0;">
+      <div class="col-md-2"><strong>상태:</strong> <span id="st_status">-</span></div>
+      <div class="col-md-10"><span id="st_message" style="color:#666;"></span></div>
+    </div>
+    <div class="progress" style="height:10px; margin-top:4px;">
+      <div id="st_pbar" class="progress-bar" role="progressbar" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <div class="form-inline" style="margin-bottom:6px;">
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_history" checked>&nbsp;받은 회차 기록도 옮기기 (다시 받지 않음)</label>
+    <label style="margin-right:12px;"><input type="checkbox" id="chk_only_found" checked>&nbsp;찾은 작품만 보기</label>
+    <button id="btn_sel_all" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">목록 작품 전체 선택</button>
+    <button id="btn_sel_none" class="btn btn-sm btn-outline-secondary" style="margin-right:6px;">선택 해제</button>
+    <button id="btn_apply" class="btn btn-sm btn-primary" disabled>선택 작품 이관 (<span id="sel_count">0</span>)</button>
+  </div>
+
+  <table class="table table-sm table-hover" style="font-size:0.9em;">
+    <thead>
+      <tr>
+        <th style="width:30px;"><input type="checkbox" id="chk_all"></th>
+        <th>카카오웹툰 작품</th>
+        <th style="width:80px;">구분</th>
+        <th style="width:90px;">받은 회차</th>
+        <th style="width:130px;">series_id</th>
+        <th>카카오페이지 작품</th>
+        <th style="width:110px;">결과</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<script type="text/javascript">
+var package_name = "{{ arg['package_name'] }}";
+var rows = [];
+var polling = null;
+var lastPhase = '';
+
+function esc(s){ return $('<div>').text(s == null ? '' : String(s)).html(); }
+
+function cmd(command, data, cb){
+  var payload = $.extend({command: command}, data || {});
+  $.post('/' + package_name + '/ajax/basic/command', payload, function(res){
+    if(cb) cb(res || {});
+  }).fail(function(xhr){
+    $.notify('서버 호출 실패: ' + xhr.status + ' ' + xhr.statusText, {className: 'error'});
+  });
+}
+
+function matchLabel(r){
+  if(r.history){
+    if(r.history.error) return '<span class="text-danger">기록 실패</span>';
+    return '<span class="text-success">이관 · 기록 ' + (r.history.episodes || 0) + '</span>';
+  }
+  if(r.registered) return '<span class="text-success">등록됨</span>';
+  switch(r.match){
+    case 'found': return '<span class="text-primary">찾음</span>';
+    case 'not_found': return '<span class="text-warning">못 찾음</span>';
+    case 'no_title': return '<span class="text-warning">제목 없음</span>';
+    case 'error': return '<span class="text-danger">검색 오류</span>';
+  }
+  return '';
+}
+
+function render(){
+  var onlyFound = $('#chk_only_found').is(':checked') && rows.some(function(r){ return r.match; });
+  var checked = {};
+  $('#rows .row-chk:checked').each(function(){ checked[$(this).data('key')] = true; });
+  var html = '';
+  rows.forEach(function(r){
+    if(onlyFound && !r.series_id) return;
+    var sid = r.series_id || '';
+    html += '<tr>' +
+      '<td><input type="checkbox" class="row-chk" data-key="' + esc(r.key) + '"' +
+        (checked[r.key] ? ' checked' : '') + '></td>' +
+      '<td>' + esc(r.title || r.raw) +
+        (r.toon_dir ? '<br><small style="color:#999;">' + esc(r.toon_dir) + '</small>' : '') + '</td>' +
+      '<td>' + (r.in_watchlist ? '목록' : '<span style="color:#999;">기록만</span>') + '</td>' +
+      '<td>' + (r.completed || 0) + (r.last_no ? ' <small style="color:#999;">(~' + r.last_no + '화)</small>' : '') + '</td>' +
+      '<td><input type="text" class="form-control form-control-sm sid" data-key="' + esc(r.key) +
+        '" value="' + esc(sid) + '" placeholder="숫자 ID"></td>' +
+      '<td>' + (r.series_id ? '<a href="https://page.kakao.com/content/' + esc(r.series_id) +
+        '" target="_blank">' + esc(r.pe_title || r.series_id) + '</a>' : '') + '</td>' +
+      '<td>' + matchLabel(r) + '</td>' +
+      '</tr>';
+  });
+  $('#rows').html(html || '<tr><td colspan="7" style="color:#999;">불러온 작품이 없습니다</td></tr>');
+  updateCount();
+}
+
+function updateCount(){
+  var n = $('#rows .row-chk:checked').length;
+  $('#sel_count').text(n);
+  $('#btn_apply').prop('disabled', n === 0 || isRunning());
+}
+
+var state = {};
+function isRunning(){ return state.status === 'running'; }
+
+function applyState(s){
+  state = s || {};
+  $('#st_status').text(state.status || '-');
+  $('#st_message').text(state.message || '');
+  var p = state.total ? Math.round(100 * (state.done || 0) / state.total) : 0;
+  $('#st_pbar').css('width', p + '%');
+  if(isRunning()) $('#st_pbar').addClass('progress-bar-striped progress-bar-animated');
+  else $('#st_pbar').removeClass('progress-bar-striped progress-bar-animated');
+  if(state.rows){
+    // 사용자가 고쳐 둔 series_id 는 화면 값을 유지한다.
+    var edited = {};
+    $('#rows .sid').each(function(){ edited[$(this).data('key')] = $(this).val(); });
+    rows = state.rows;
+    rows.forEach(function(r){
+      var v = edited[r.key];
+      if(v && String(v) !== String(r.series_id || '') && !isRunning()) r.series_id = v;
+    });
+    render();
+  }
+  $('#btn_scan').prop('disabled', isRunning());
+  $('#btn_match').prop('disabled', isRunning() || !rows.length);
+  updateCount();
+  if(!isRunning() && polling){
+    clearInterval(polling); polling = null;
+    if(lastPhase === 'apply' && state.status === 'done') $.notify(state.message, {className: 'success'});
+  }
+}
+
+function startPolling(phase){
+  lastPhase = phase;
+  if(polling) clearInterval(polling);
+  polling = setInterval(function(){
+    cmd('migrate_state', {}, function(res){ if(res.state) applyState(res.state); });
+  }, 1500);
+}
+
+$(document).ready(function(){
+  $('#btn_scan').on('click', function(){
+    cmd('migrate_scan', {arg1: $('#toon_db').val()}, function(res){
+      if(res.ret !== 'success'){ $.notify(res.msg || '불러오기 실패', {className: 'warn'}); return; }
+      applyState(res.state);
+    });
+  });
+  $('#btn_match').on('click', function(){
+    cmd('migrate_match', {}, function(res){
+      $.notify(res.msg || '', {className: res.ret === 'success' ? 'success' : 'warn'});
+      if(res.ret === 'success'){ state.status = 'running'; startPolling('match'); }
+    });
+  });
+  $('#btn_apply').on('click', function(){
+    var sel = [];
+    $('#rows .row-chk:checked').each(function(){
+      var key = $(this).data('key');
+      var sid = $.trim($('#rows .sid[data-key="' + key + '"]').val());
+      if(/^\d+$/.test(sid)) sel.push({key: key, series_id: parseInt(sid, 10)});
+    });
+    if(!sel.length){ $.notify('series_id 가 있는 작품을 고르세요', {className: 'warn'}); return; }
+    var hist = $('#chk_history').is(':checked');
+    if(!confirm(sel.length + '편을 자동 다운로드 목록(웹툰)에 추가합니다.' +
+                (hist ? '\n카카오웹툰에서 받은 회차는 받은 것으로 기록합니다.' : '') +
+                '\n진행할까요?')) return;
+    cmd('migrate_apply', {arg1: JSON.stringify(sel), arg2: hist ? '1' : '0'}, function(res){
+      $.notify(res.msg || '', {className: res.ret === 'success' ? 'success' : 'warn'});
+      if(res.ret === 'success'){ state.status = 'running'; startPolling('apply'); }
+    });
+  });
+  $('#chk_only_found').on('change', render);
+  $('#chk_all').on('change', function(){
+    $('#rows .row-chk').prop('checked', $(this).is(':checked')); updateCount();
+  });
+  $('#btn_sel_all').on('click', function(){
+    $('#rows .row-chk').each(function(){
+      var key = $(this).data('key');
+      var r = rows.find(function(x){ return x.key === key; });
+      var sid = $.trim($('#rows .sid[data-key="' + key + '"]').val());
+      $(this).prop('checked', !!(r && r.in_watchlist && /^\d+$/.test(sid) && !r.registered));
+    });
+    updateCount();
+  });
+  $('#btn_sel_none').on('click', function(){
+    $('#rows .row-chk, #chk_all').prop('checked', false); updateCount();
+  });
+  $('#rows').on('change', '.row-chk', updateCount);
+  $('#rows').on('input', '.sid', function(){
+    var key = $(this).data('key');
+    var r = rows.find(function(x){ return x.key === key; });
+    if(r) r.series_id = $.trim($(this).val()) || null;
+  });
+  cmd('migrate_state', {}, function(res){
+    if(res.state){
+      applyState(res.state);
+      if(res.state.status === 'running') startPolling(res.state.phase);
+    }
+  });
+});
+</script>
+{% endblock %}

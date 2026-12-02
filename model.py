@@ -131,3 +131,24 @@ class ModelKakaopageItem(ModelBase):
             P.logger.error(f'Exception:{str(e)}')
             import traceback
             P.logger.error(traceback.format_exc())
+
+
+class ModelKakaopageSeriesState(ModelBase):
+    """작품별 마지막 전체 확인 결과. 바뀐 게 없는 작품의 회차 목록 페이징을 건너뛰는 데 쓴다.
+
+    sig     : 앵커 응답으로 만든 서명(total_count, 마지막 회차 추가 시각, 연재 상태, 앵커 회차 ID)
+    pending : 그 확인이 끝났을 때 남은 미수신 회차 수(잠금·실패 포함). 0 일 때만 건너뛴다.
+    """
+    P = P
+    __tablename__ = 'kakaopage_dl_series_state'
+    __table_args__ = {'mysql_collate': 'utf8_general_ci'}
+    __bind_key__ = P.package_name
+
+    id = db.Column(db.Integer, primary_key=True)
+    series_id = db.Column(db.Integer, index=True, unique=True)
+    sig = db.Column(db.String)
+    pending = db.Column(db.Integer)
+    checked_at = db.Column(db.DateTime)
+
+    def __init__(self):
+        self.pending = 0
