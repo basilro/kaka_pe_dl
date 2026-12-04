@@ -270,7 +270,7 @@ $(document).ready(function(){
             '<div>카카오웹툰 폴더 <code>' + esc(p.toon_root || '(모름)') + '</code>: 지울 빈 작품 폴더 ' + p.empty_dirs + '개, ' +
             '파일이 남아 그대로 둘 폴더 ' + p.left_dirs + '개(파일 ' + p.left_files + '개)</div>';
     if(p.left_sample && p.left_sample.length){
-      h += '<div style="color:#999;">남는 폴더: ' + p.left_sample.map(function(x){ return esc(x.dir) + '(' + x.files + ')'; }).join(', ') + '</div>';
+      h += '<div style="color:#999;">남는 폴더: ' + p.left_sample.map(function(x){ return esc(x.dir) + '(' + x.files + '개: ' + esc((x.names || []).join(', ')) + (x.files > (x.names || []).length ? ' …' : '') + ')'; }).join(' / ') + '</div>';
     }
     if(p.not_moved){
       h += '<div class="text-danger">아직 옮기지 않은 회차 ' + p.not_moved + '개: ' + esc((p.not_moved_titles || []).join(', ')) + '</div>';
