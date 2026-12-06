@@ -114,7 +114,7 @@ function matchLabel(r){
     if(r.history.error) return '<span class="text-danger">기록 실패</span>';
     return '<span class="text-success">이관 · 기록 ' + (r.history.episodes || 0) + '</span>';
   }
-  if(r.registered) return '<span class="text-success">등록됨</span>';
+  if(r.registered && r.match !== 'migrated') return '<span class="text-success">등록됨</span>';
   switch(r.match){
     case 'migrated': return '<span class="text-success" title="' + esc(r.migrated_at || '') + ' 에 이관함">이관함</span>';
     case 'found': return '<span class="text-primary">찾음</span>';
