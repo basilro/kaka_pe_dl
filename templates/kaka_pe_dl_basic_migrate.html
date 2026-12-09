@@ -110,8 +110,14 @@ function cmd(command, data, cb){
 function matchLabel(r){
   if(r.history){
     if(r.history.error) return '<span class="text-danger">기록 실패</span>';
-    if(!r.history.episodes && r.history.unmatched) return '<span class="text-warning" title="받은 회차를 카카오페이지 회차와 하나도 맞추지 못해 기록·파일을 옮기지 않았습니다. series_id 가 맞는지 보세요">기록 0 (못 맞춤 ' + r.history.unmatched + ')</span>';
-    return '<span class="text-success">이관 · 기록 ' + (r.history.episodes || 0) + '</span>';
+    var h = r.history;
+    var none = (h.matched === undefined) ? !h.episodes : !h.matched;
+    if(none && h.unmatched) return '<span class="text-warning" title="받은 회차를 카카오페이지 회차와 하나도 맞추지 못해 기록·파일을 옮기지 않았습니다. series_id 가 맞는지 보세요">기록 0 (못 맞춤 ' + r.history.unmatched + ')</span>';
+    var s = '이관 · 기록 ' + (h.episodes || 0);
+    if(h.already) s += ' · 이미 있음 ' + h.already;
+    if(h.relinked) s += ' · 다시 이음 ' + h.relinked;
+    if(h.unmatched) s += ' · 못 맞춤 ' + h.unmatched;
+    return '<span class="text-success">' + s + '</span>';
   }
   if(r.registered && r.match !== 'migrated') return '<span class="text-success">등록됨</span>';
   switch(r.match){
