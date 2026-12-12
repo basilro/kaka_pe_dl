@@ -48,6 +48,12 @@
         <span id="b_genre_btns"><button class="btn btn-sm btn-success b-genre" data-genre="all">전체</button></span>
       </div>
     </div>
+    <div class="row" id="b_menu_row" style="align-items:center; display:none;">
+      <div class="col-md-12" style="margin-bottom:6px;">
+        <span class="b-flabel" title="카카오페이지 사이트의 큐레이션 메뉴(남성인기·여성인기 등)에 실린 작품">메뉴</span>
+        <span id="b_menu_btns"><button class="btn btn-sm btn-success b-menu" data-menu="all">전체</button></span>
+      </div>
+    </div>
     <div class="row" style="align-items:center;">
       <div class="col-md-12" style="margin-bottom:6px;">
         <span class="b-flabel">구분</span>
@@ -137,6 +143,7 @@ var REG = {};            // 등록된 seriesId set
 var REGNAME = {};        // 등록된 제목(정규화) set
 var curDay = 'all';
 var curGenre = 'all';    // 장르 필터 (subCategory)
+var curMenu = 'all';     // 사이트 큐레이션 메뉴 필터 (menus)
 var curFlag = 'all';     // 구분 필터 (신작·기다무·무료·19세·선택한 작품)
 var curCat = 'webtoon';  // webtoon | novel
 var SEL = {};            // 체크한 seriesId — 다시 그려도(필터·검색·상세 보기·목록 갱신) 유지
@@ -207,6 +214,30 @@ function buildGenres(){
   $('#b_genre_btns').html(html);
 }
 
+// 사이트 큐레이션 메뉴(남성인기·여성인기 등). 서버가 준 순서대로, 작품이 있는 메뉴만.
+function buildMenus(){
+  var cnt = {}, order = [];
+  ALL.forEach(function(it){
+    (it.menus || []).forEach(function(m){
+      if (!cnt[m]){ cnt[m] = 0; order.push(m); }
+      cnt[m]++;
+    });
+  });
+  var pref = ['남성인기', '여성인기', '연재무료', '단행본', '완전판', '명작관', '완결추천'];
+  order.sort(function(a, b){
+    var ia = pref.indexOf(a), ib = pref.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  if (curMenu !== 'all' && !cnt[curMenu]) curMenu = 'all';
+  var html = '<button class="btn btn-sm ' + (curMenu === 'all' ? 'btn-success' : 'btn-outline-secondary') + ' b-menu" data-menu="all">전체</button> ';
+  order.forEach(function(m){
+    html += '<button class="btn btn-sm ' + (curMenu === m ? 'btn-success' : 'btn-outline-secondary') + ' b-menu" data-menu="' + escHtml(m) + '">'
+         + escHtml(m) + ' <small>' + cnt[m] + '</small></button> ';
+  });
+  $('#b_menu_btns').html(html);
+  $('#b_menu_row').toggle(order.length > 0);
+}
+
 function flagOk(it){
   switch (curFlag){
     case 'new': return !!it['new'];
@@ -226,7 +257,8 @@ function endOnly(it){
 
 function visible(it){
   var q = ($('#b_search').val() || '').trim().toLowerCase();
-  if (curDay === 'all' && !q && curFlag !== 'selected' && endOnly(it)) return false;
+  if (curDay === 'all' && !q && curFlag !== 'selected' && curMenu === 'all' && endOnly(it)) return false;
+  if (curMenu !== 'all' && (it.menus || []).indexOf(curMenu) < 0) return false;
   if (curDay !== 'all' && (it.days || []).indexOf(curDay) < 0) return false;
   if (curGenre !== 'all' && (it.subCategory || '기타') !== curGenre) return false;
   if (!flagOk(it)) return false;
@@ -277,6 +309,7 @@ function loadList(){
       $('#b_status').text('갱신됨 (' + ALL.length + '편)');
       updateDayBtns();
       buildGenres();
+      buildMenus();
       render();
     } else {
       $('#b_status').text((data && data.msg) || '실패');
@@ -320,10 +353,10 @@ $('body').on('click', '.b-cat', function(){
   curCat = cat;
   $('.b-cat').removeClass('btn-primary').addClass('btn-outline-primary');
   $(this).removeClass('btn-outline-primary').addClass('btn-primary');
-  curDay = 'all'; curGenre = 'all'; curFlag = 'all';
+  curDay = 'all'; curGenre = 'all'; curFlag = 'all'; curMenu = 'all';
   resetBtns('.b-day', 'day'); resetBtns('.b-flag', 'flag');
   ALL = []; REG = {}; REGNAME = {}; SEL = {}; DETAIL = {};
-  buildGenres(); render();
+  buildGenres(); buildMenus(); render();
   loadList();
 });
 
@@ -339,6 +372,13 @@ $('body').on('click', '.b-day', function(){
 $('body').on('click', '.b-genre', function(){
   curGenre = String($(this).data('genre'));
   $('.b-genre').removeClass('btn-success').addClass('btn-outline-secondary');
+  $(this).removeClass('btn-outline-secondary').addClass('btn-success');
+  render();
+});
+
+$('body').on('click', '.b-menu', function(){
+  curMenu = String($(this).data('menu'));
+  $('.b-menu').removeClass('btn-success').addClass('btn-outline-secondary');
   $(this).removeClass('btn-outline-secondary').addClass('btn-success');
   render();
 });
