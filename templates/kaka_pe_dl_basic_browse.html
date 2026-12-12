@@ -22,7 +22,7 @@
     </div>
     <div class="row" style="align-items:center; margin-top:4px;">
       <div class="col-md-8" id="b_day_filter" style="margin-bottom:6px;">
-        <button class="btn btn-sm btn-success b-day" data-day="all">전체</button>
+        <button class="btn btn-sm btn-success b-day" data-day="all" title="연재 중인 작품 전체. 완결작은 '완결' 버튼이나 검색으로 찾는다">전체</button>
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="월">월</button>
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="화">화</button>
         <button class="btn btn-sm btn-outline-secondary b-day" data-day="수">수</button>
@@ -218,12 +218,19 @@ function flagOk(it){
   return true;
 }
 
+// 완결 탭에서만 온 작품(웹툰 4천·웹소설 6천여 편). 요일 '전체'에서는 빼고 '완결'·검색·선택으로 본다.
+function endOnly(it){
+  var d = it.days || [];
+  return d.length === 1 && d[0] === '완결';
+}
+
 function visible(it){
+  var q = ($('#b_search').val() || '').trim().toLowerCase();
+  if (curDay === 'all' && !q && curFlag !== 'selected' && endOnly(it)) return false;
   if (curDay !== 'all' && (it.days || []).indexOf(curDay) < 0) return false;
   if (curGenre !== 'all' && (it.subCategory || '기타') !== curGenre) return false;
   if (!flagOk(it)) return false;
   if ($('#b_hide_registered').is(':checked') && isReg(it)) return false;
-  var q = ($('#b_search').val() || '').trim().toLowerCase();
   if (q){
     var hay = ((it.title || '') + ' ' + (it.author || '')).toLowerCase();
     if (hay.indexOf(q) < 0) return false;
