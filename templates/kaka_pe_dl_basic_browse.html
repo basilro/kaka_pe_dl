@@ -268,6 +268,7 @@ function loadList(){
       (data.registered_names || []).forEach(function(t){ REGNAME[t] = true; });
       pruneSel();
       $('#b_status').text('갱신됨 (' + ALL.length + '편)');
+      updateDayBtns();
       buildGenres();
       render();
     } else {
@@ -283,6 +284,22 @@ function loadList(){
 }
 
 $(document).ready(function(){ loadList(); });
+
+// 작품이 하나도 없는 요일 버튼은 숨긴다. 카카오페이지 웹툰에는 '매일' 연재가 없어서
+// 웹툰 화면에서 '매일'을 누르면 늘 빈 목록이 나왔다. 숨긴 버튼이 선택돼 있었으면 '전체'로.
+function updateDayBtns(){
+  var cnt = {};
+  ALL.forEach(function(it){ (it.days || []).forEach(function(d){ cnt[d] = (cnt[d] || 0) + 1; }); });
+  $('.b-day').each(function(){
+    var d = String($(this).data('day'));
+    if (d === 'all') return;
+    $(this).toggle(!!cnt[d]);
+  });
+  if (curDay !== 'all' && !cnt[curDay]){
+    curDay = 'all';
+    resetBtns('.b-day', 'day');
+  }
+}
 
 function resetBtns(sel, attr){
   $(sel).removeClass('btn-success').addClass('btn-outline-secondary');
