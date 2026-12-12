@@ -14,7 +14,7 @@
           스케줄 등록 (<span id="b_sel_count">0</span>)
         </button>
         <span style="margin-left:10px; color:#666;">
-          <span id="b_total">0</span>편 ·
+          조건에 맞는 <span id="b_shown">0</span>편 / 전체 <span id="b_total">0</span>편 ·
           등록됨 <span id="b_reg_count">0</span>편
         </span>
         <span id="b_status" style="margin-left:10px; color:#999;"></span>
@@ -68,7 +68,7 @@
     <div class="row">
       <div class="col-md-12">
         <label style="font-weight:normal;">
-          <input type="checkbox" id="b_check_all"/> 화면에 보이는 항목 전체 선택
+          <input type="checkbox" id="b_check_all"/> 화면에 보이는 항목 전체 선택 <small style="color:#999;">(더 보기로 펼친 카드까지)</small>
         </label>
       </div>
     </div>
@@ -201,26 +201,33 @@ function cardHtml(it){
 }
 
 // 목록에 실제로 있는 장르만 버튼으로 만든다(작품 수 많은 순). 고른 장르는 유지.
+// 버튼 순서는 목록 전체의 작품 수, 버튼 숫자는 다른 필터(요일·메뉴·구분·검색)를 건 채
+// 그 장르를 누르면 실제로 나올 편수. 요일 '전체'가 완결작을 숨겨 숫자와 카드 수가 어긋나던 문제.
 function buildGenres(){
-  var cnt = {};
-  ALL.forEach(function(it){ var g = it.subCategory || '기타'; cnt[g] = (cnt[g] || 0) + 1; });
-  var names = Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; });
-  if (curGenre !== 'all' && !cnt[curGenre]) curGenre = 'all';
+  var all = {}, cnt = {};
+  ALL.forEach(function(it){
+    var g = it.subCategory || '기타';
+    all[g] = (all[g] || 0) + 1;
+    if (visible(it, 'genre')) cnt[g] = (cnt[g] || 0) + 1;
+  });
+  var names = Object.keys(all).sort(function(a, b){ return all[b] - all[a]; });
+  if (curGenre !== 'all' && !all[curGenre]) curGenre = 'all';
   var html = '<button class="btn btn-sm ' + (curGenre === 'all' ? 'btn-success' : 'btn-outline-secondary') + ' b-genre" data-genre="all">전체</button> ';
   names.forEach(function(g){
     html += '<button class="btn btn-sm ' + (curGenre === g ? 'btn-success' : 'btn-outline-secondary') + ' b-genre" data-genre="' + escHtml(g) + '">'
-         + escHtml(g) + ' <small>' + cnt[g] + '</small></button> ';
+         + escHtml(g) + ' <small>' + (cnt[g] || 0) + '</small></button> ';
   });
   $('#b_genre_btns').html(html);
 }
 
 // 사이트 큐레이션 메뉴(남성인기·여성인기 등). 서버가 준 순서대로, 작품이 있는 메뉴만.
 function buildMenus(){
-  var cnt = {}, order = [];
+  var cnt = {}, order = [], seen = {};
   ALL.forEach(function(it){
+    var ok = visible(it, 'menu');
     (it.menus || []).forEach(function(m){
-      if (!cnt[m]){ cnt[m] = 0; order.push(m); }
-      cnt[m]++;
+      if (!seen[m]){ seen[m] = true; cnt[m] = 0; order.push(m); }
+      if (ok) cnt[m]++;
     });
   });
   var pref = ['남성인기', '여성인기', '연재무료', '단행본', '완전판', '명작관', '완결추천'];
@@ -228,7 +235,7 @@ function buildMenus(){
     var ia = pref.indexOf(a), ib = pref.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
-  if (curMenu !== 'all' && !cnt[curMenu]) curMenu = 'all';
+  if (curMenu !== 'all' && !seen[curMenu]) curMenu = 'all';
   var html = '<button class="btn btn-sm ' + (curMenu === 'all' ? 'btn-success' : 'btn-outline-secondary') + ' b-menu" data-menu="all">전체</button> ';
   order.forEach(function(m){
     html += '<button class="btn btn-sm ' + (curMenu === m ? 'btn-success' : 'btn-outline-secondary') + ' b-menu" data-menu="' + escHtml(m) + '">'
@@ -255,12 +262,15 @@ function endOnly(it){
   return d.length === 1 && d[0] === '완결';
 }
 
-function visible(it){
+// skip: 'genre'/'menu' 이면 그 필터는 빼고 본다(버튼 숫자 셀 때). 메뉴 버튼 숫자는
+// 메뉴를 고른 상태(완결작도 보임)를 기준으로 센다.
+function visible(it, skip){
   var q = ($('#b_search').val() || '').trim().toLowerCase();
-  if (curDay === 'all' && !q && curFlag !== 'selected' && curMenu === 'all' && endOnly(it)) return false;
-  if (curMenu !== 'all' && (it.menus || []).indexOf(curMenu) < 0) return false;
+  var menuOn = skip === 'menu' || curMenu !== 'all';
+  if (curDay === 'all' && !q && curFlag !== 'selected' && !menuOn && endOnly(it)) return false;
+  if (skip !== 'menu' && curMenu !== 'all' && (it.menus || []).indexOf(curMenu) < 0) return false;
   if (curDay !== 'all' && (it.days || []).indexOf(curDay) < 0) return false;
-  if (curGenre !== 'all' && (it.subCategory || '기타') !== curGenre) return false;
+  if (skip !== 'genre' && curGenre !== 'all' && (it.subCategory || '기타') !== curGenre) return false;
   if (!flagOk(it)) return false;
   if ($('#b_hide_registered').is(':checked') && isReg(it)) return false;
   if (q){
@@ -270,11 +280,29 @@ function visible(it){
   return true;
 }
 
-function render(){
-  var list = ALL.filter(visible);
+// 카드는 RENDER_PAGE 편씩 그린다(목록이 웹소설 7천여 편이라 한 번에 그리면 화면이 멈춘다).
+// 필터를 바꾸면 처음부터, '더 보기'는 다음 묶음을 덧붙인다.
+var RENDER_PAGE = 300;
+var renderLimit = RENDER_PAGE;
+var LIST = [];
+
+function moreHtml(){
+  var rest = LIST.length - renderLimit;
+  if (rest <= 0) return '';
+  return '<div id="b_more_wrap" class="col-md-12" style="text-align:center; padding:12px 0;">'
+    + '<button id="b_more" class="btn btn-sm btn-outline-primary">더 보기 (' + Math.min(rest, RENDER_PAGE) + '편 더 · 남은 ' + rest + '편)</button>'
+    + ' <button id="b_more_all" class="btn btn-sm btn-outline-secondary">모두 보기</button></div>';
+}
+
+function render(keepLimit){
+  LIST = ALL.filter(function(it){ return visible(it); });
+  if (!keepLimit) renderLimit = RENDER_PAGE;
   var html = '';
-  for (var i = 0; i < list.length; i++) html += cardHtml(list[i]);
-  $('#b_grid').html(html || '<div style="padding:20px; color:#999;">표시할 작품이 없습니다.</div>');
+  var n = Math.min(LIST.length, renderLimit);
+  for (var i = 0; i < n; i++) html += cardHtml(LIST[i]);
+  $('#b_grid').html(html ? html + moreHtml() : '<div style="padding:20px; color:#999;">표시할 작품이 없습니다.</div>');
+  $('#b_shown').text(LIST.length);
+  buildGenres(); buildMenus();
   $('#b_total').text(ALL.length);
   $('#b_reg_count').text(ALL.filter(isReg).length);
   updateSel();
@@ -308,8 +336,6 @@ function loadList(){
       pruneSel();
       $('#b_status').text('갱신됨 (' + ALL.length + '편)');
       updateDayBtns();
-      buildGenres();
-      buildMenus();
       render();
     } else {
       $('#b_status').text((data && data.msg) || '실패');
@@ -356,7 +382,7 @@ $('body').on('click', '.b-cat', function(){
   curDay = 'all'; curGenre = 'all'; curFlag = 'all'; curMenu = 'all';
   resetBtns('.b-day', 'day'); resetBtns('.b-flag', 'flag');
   ALL = []; REG = {}; REGNAME = {}; SEL = {}; DETAIL = {};
-  buildGenres(); buildMenus(); render();
+  render();
   loadList();
 });
 
@@ -397,6 +423,23 @@ $('body').on('change', '.b-check', function(){
   if (this.checked) SEL[id] = true; else delete SEL[id];
   $(this).closest('.b-card').toggleClass('b-selected', this.checked);
   updateSel();
+});
+
+$('body').on('click', '#b_more', function(e){
+  e.preventDefault();
+  var from = renderLimit;
+  renderLimit += RENDER_PAGE;
+  var html = '';
+  for (var i = from; i < Math.min(LIST.length, renderLimit); i++) html += cardHtml(LIST[i]);
+  $('#b_more_wrap').replaceWith(html + moreHtml());
+  updateSel();
+});
+
+$('body').on('click', '#b_more_all', function(e){
+  e.preventDefault();
+  if (LIST.length - renderLimit > 2000 && !confirm((LIST.length - renderLimit) + '편을 한 번에 그리면 잠시 멈출 수 있습니다. 계속할까요?')) return;
+  renderLimit = LIST.length;
+  render(true);
 });
 
 $('body').on('change', '#b_check_all', function(){
