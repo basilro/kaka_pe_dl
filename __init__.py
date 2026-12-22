@@ -16,3 +16,11 @@ try:
     import nacl  # noqa
 except Exception:
     os.system("pip install pynacl")
+
+try:
+    import Crypto  # noqa  (pycryptodome)
+except Exception:
+    try:
+        import cryptography  # noqa
+    except Exception:
+        os.system("pip install pycryptodome")
