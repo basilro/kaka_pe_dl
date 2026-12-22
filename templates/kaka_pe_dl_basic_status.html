@@ -91,8 +91,21 @@ function pct(done, total){
   return Math.floor(done * 100 / total);
 }
 
+var STATUS_LABEL = {
+  idle: '대기', analyzing: '분석 중', ready: '준비됨', running: '실행 중',
+  done: '완료', canceled: '중지됨', error: '오류'
+};
+var PHASE_LABEL = {
+  login_check: '로그인 확인', preparing: '준비 중', searching: '작품 검색',
+  fetch_episodes: '회차 목록 확인', downloading: '다운로드 중',
+  check_ticket: '이용권 확인', sync_metadata: '작품 정보 갱신',
+  compressing: '압축 중', verifying: '압축 확인', pagecount: '페이지 수 표시',
+  cleanup_check: '빈 회차 확인'
+};
+function label(map, v){ return map[v] || v || ''; }
+
 function applyAuto(a){
-  $('#a_status').text(a.status || '-');
+  $('#a_status').text(label(STATUS_LABEL, a.status) || '-');
   $('#a_message').text(a.message || '');
   $('#a_started').text(fmtTime(a.started_at));
   $('#a_finished').text(fmtTime(a.finished_at));
@@ -107,7 +120,7 @@ function applyAuto(a){
   if(a.status === 'running') $('#a_pbar').addClass('progress-bar-striped progress-bar-animated bg-success');
   else $('#a_pbar').removeClass('progress-bar-animated');
   $('#a_cur_title').text(a.current_title || '-');
-  $('#a_phase').text(a.current_phase ? '[' + a.current_phase + ']' : '');
+  $('#a_phase').text(a.status === 'running' && a.current_phase ? '[' + label(PHASE_LABEL, a.current_phase) + ']' : '');
   $('#a_cur_ep').text(a.current_episode || '-');
   $('#a_pages_done').text(a.current_pages_done || 0);
   $('#a_pages_total').text(a.current_pages_total || 0);
@@ -121,7 +134,7 @@ function applyAuto(a){
 }
 
 function applyManual(m){
-  $('#m_status').text(m.status || '-');
+  $('#m_status').text(label(STATUS_LABEL, m.status) || '-');
   $('#m_message').text(m.message || '');
   $('#m_series').text(m.series_title || '-');
   var total = m.total_to_download || 0;
