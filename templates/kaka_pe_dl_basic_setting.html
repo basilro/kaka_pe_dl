@@ -7,17 +7,23 @@
                             ['verifyCookiesBtn', '쿠키 검증'],
                             ['syncMetadataBtn', '메타 동기화'],
                             ['compressAllBtn', '압축 처리'],
-                            ['pagecountAllBtn', '페이지수 부여'],
-                            ['cleanupEmptyScanBtn', '빈 회차 검사'],
-                            ['cleanupEmptyRunBtn', '빈 회차 정리'],
-                            ['epubBuildAllBtn', 'epub 만들기'],
-                            ['novelRenumberAllBtn', '소설 회차번호 재정렬'],
-                            ['webtoonRenumberAllBtn', '웹툰 회차번호 재정렬']]) }}
+                            ['epubBuildAllBtn', 'epub 만들기']]) }}
+  <details style="margin:8px 0;">
+    <summary style="cursor:pointer; color:#888; font-size:0.9em;">예전 파일 정리 도구</summary>
+    <div style="margin-top:8px;">
+      <button id="pagecountAllBtn" class="btn btn-sm btn-outline-secondary">페이지수 부여</button>
+      <button id="cleanupEmptyScanBtn" class="btn btn-sm btn-outline-secondary">빈 회차 검사</button>
+      <button id="cleanupEmptyRunBtn" class="btn btn-sm btn-outline-secondary">빈 회차 정리</button>
+      <button id="novelRenumberAllBtn" class="btn btn-sm btn-outline-secondary">소설 회차번호 재정렬</button>
+      <button id="webtoonRenumberAllBtn" class="btn btn-sm btn-outline-secondary">웹툰 회차번호 재정렬</button>
+    </div>
+  </details>
   {{ macros.m_row_start('5') }}
   {{ macros.m_row_end() }}
   <nav>
     {{ macros.m_tab_head_start() }}
       {{ macros.m_tab_head('normal', '일반', true) }}
+      {{ macros.m_tab_head('gift', '선물함·휴재', false) }}
       {{ macros.m_tab_head('notify', '알림', false) }}
       {{ macros.m_tab_head('auto', '자동', false) }}
     {{ macros.m_tab_head_end() }}
@@ -120,9 +126,9 @@
             value=arg['epub_per_txt'],
             desc='Off(기본): 시리즈 전체를 하나의 합본 epub 으로 만듦. On: .txt 회차마다 개별 epub 하나씩 생성. 자동 다운로드와 "epub 만들기" 버튼 모두 이 설정을 따름.') }}
 
-        {{ macros.setting_checkbox('run_in_os_thread', '자동 다운로드를 별도 스레드에서 실행 (실험)',
+        {{ macros.setting_checkbox('run_in_os_thread', '자동 다운로드를 별도 스레드에서 실행',
             value=arg['run_in_os_thread'],
-            desc='On: 자동 다운로드 전체를 ff 웹서버와 다른 OS 스레드에서 돌려 다운로드 중 화면 멈춤을 더 줄임. ff 의 gevent 버전에 따라 로그·락 동작이 달라질 수 있으니 켠 뒤 한 번 지켜보고, 이상하면 끄세요. Off(기본): 지금처럼 웹서버와 같은 이벤트루프에서 돌고, 네트워크·압축 같은 오래 걸리는 호출만 스레드로 넘김.') }}
+            desc='On: 자동 다운로드를 ff 웹서버와 다른 스레드에서 돌려 다운로드 중에도 화면이 멈추지 않게 함. 다운로드 중 ff 화면이 느리면 켜세요. Off(기본): 웹서버와 같은 스레드에서 돌림. 바꾼 값은 다음 실행부터 적용됨.') }}
 
         <hr style="margin:18px 0;"/>
         <h5 style="margin-bottom:8px;">프록시 (선택)</h5>
@@ -148,6 +154,43 @@
           ※ DB가 커지면 이력 조회가 느려집니다. 느려졌다고 느껴지면 정리해 주세요.<br/>
           ※ 파일이 크면 몇 분 걸릴 수 있고, 그동안 다운로드는 멈춰두는 편이 좋습니다.
         </div>
+      {{ macros.m_tab_content_end() }}
+
+      {{ macros.m_tab_content_start('gift', false) }}
+        {{ macros.setting_checkbox('gift_receive', '등록 작품 선물 자동 받기',
+            value=arg['gift_receive'],
+            desc='On: 체크 목록에 있는 작품의 선물을 받아 잠금 회차에 사용. "일반(보유) 대여권 사용"도 켜져 있어야 함.') }}
+
+        {{ macros.setting_checkbox('gift_add_webtoon', '선물함 연재 웹툰 자동 등록',
+            value=arg['gift_add_webtoon'],
+            desc='On: 선물함에 있는 연재 중 웹툰을 "체크할 웹툰"에 추가. 한 번 추가한 작품은 목록에서 지워도 다시 추가하지 않음.') }}
+
+        {{ macros.setting_checkbox('gift_add_novel', '선물함 연재 소설 자동 등록',
+            value=arg['gift_add_novel'],
+            desc='On: 선물함에 있는 연재 중 소설을 "체크할 소설"에 추가.') }}
+
+        <hr style="margin:18px 0;"/>
+
+        {{ macros.setting_checkbox('hiatus_split', '휴재작 따로 분리',
+            value=arg['hiatus_split'],
+            desc='On: 완결이 아닌데 멈춘 작품을 전 회차를 받은 뒤 아래 휴재 목록으로 옮김. Off여도 이미 휴재 목록에 있는 작품은 계속 확인함.') }}
+
+        {{ macros.setting_input_text('hiatus_days', '휴재로 볼 기간(일)',
+            value=arg['hiatus_days'], col='2',
+            desc=['연재 중으로 표시돼도 이 기간 동안 새 회차가 없으면 휴재로 봅니다.',
+                  '0이면 카카오페이지에 휴재로 표시된 작품만 분리합니다.']) }}
+
+        {{ macros.setting_input_text('hiatus_check_days', '휴재작 확인 주기(일)',
+            value=arg['hiatus_check_days'], col='2',
+            desc=['다시 연재하거나 완결되면 체크 목록으로 되돌립니다.']) }}
+
+        {{ macros.setting_input_textarea('titles_hiatus', '휴재 웹툰',
+            value=arg['titles_hiatus'], row='4',
+            desc=['바로 다시 받으려면 줄을 "체크할 웹툰"으로 옮기세요.']) }}
+
+        {{ macros.setting_input_textarea('titles_novel_hiatus', '휴재 소설',
+            value=arg['titles_novel_hiatus'], row='4',
+            desc=['바로 다시 받으려면 줄을 "체크할 소설"로 옮기세요.']) }}
       {{ macros.m_tab_content_end() }}
 
       {{ macros.m_tab_content_start('notify', false) }}
